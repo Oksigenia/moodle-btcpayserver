@@ -2,6 +2,10 @@
 
 This plugin integrates [BTCPay Server](https://btcpayserver.org/) with Moodle's Payment API so you can accept Bitcoin and Lightning payments for enrolments and other payable components.
 
+## Requirements
+
+Moodle 4.5 LTS to 5.3.
+
 ## Installation
 
 1. Copy the plugin into your Moodle installation:
@@ -116,11 +120,13 @@ Payment and payment-exception events fetch the invoice to identify `PaidPartial`
 
 Review historical delivered transactions against BTCPay invoices: the old local `Settled` value does not prove full payment. This update does not revoke existing enrolments.
 
-## TLS and amount verification
+## Security update 1.0.2
 
 Every request to BTCPay Server verifies the TLS certificate. If your server uses a private certificate authority or a self-signed certificate, save it in PEM format as `moodleorgca.crt` in the Moodle data directory. That file replaces the default CA bundle for the whole site, so include the public authorities as well. Without a trusted certificate, invoices cannot be created or verified.
 
 A settled invoice whose amount or currency differs from the Moodle payment is marked `Review` and does not grant access.
+
+Webhooks without a valid signature always receive HTTP 403. A webhook for a Moodle invoice must be signed with the secret of its own payment account. The return page shows the actual payment status.
 
 ## Automated regression tests
 
