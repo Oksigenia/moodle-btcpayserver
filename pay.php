@@ -18,7 +18,7 @@
  * Payment initiation: create BTCPay invoice and redirect user to checkout.
  *
  * @package    paygw_btcpay
- * @copyright  2025 The Open University
+ * @copyright  2026 Libreria de Satoshi
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

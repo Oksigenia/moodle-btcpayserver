@@ -17,7 +17,7 @@
  * BTCPay Server gateway modal: create payment and redirect to pay.php.
  *
  * @module     paygw_btcpay/gateways_modal
- * @copyright  2025 The Open University
+ * @copyright  2026 Libreria de Satoshi
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
