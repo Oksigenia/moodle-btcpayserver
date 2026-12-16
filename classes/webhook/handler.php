@@ -90,7 +90,8 @@ class handler {
             $invoice = $client->get_invoice($invoiceid);
             $additionalstatus = $invoice['additionalStatus'] ?? null;
             $fullysettled = ($invoice['status'] ?? null) === 'Settled' &&
-                in_array($additionalstatus, ['None', 'PaidOver'], true);
+                in_array($additionalstatus, ['None', 'PaidOver'], true) &&
+                self::matches_transaction($invoice, $txn);
             if (in_array($additionalstatus, ['PaidPartial', 'PaidLate'], true) ||
                     ($type === 'InvoiceSettled' && !$fullysettled)) {
                 $txn->btcpay_status = 'Review';
@@ -122,5 +123,21 @@ class handler {
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Check that the invoice was issued for the amount and currency of the Moodle payment.
+     *
+     * @param array $invoice Invoice API response
+     * @param \stdClass $txn Stored transaction
+     * @return bool
+     */
+    private static function matches_transaction(array $invoice, \stdClass $txn): bool {
+        $amount = $invoice['amount'] ?? null;
+        $currency = $invoice['currency'] ?? null;
+        // BTCPay may format the same amount with different decimals, so compare the values, not the strings.
+        return is_numeric($amount) && is_string($currency) &&
+            strcasecmp($currency, $txn->currency) === 0 &&
+            abs((float) $amount - (float) $txn->amount) < 0.000000005;
     }
 }

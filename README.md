@@ -116,6 +116,12 @@ Payment and payment-exception events fetch the invoice to identify `PaidPartial`
 
 Review historical delivered transactions against BTCPay invoices: the old local `Settled` value does not prove full payment. This update does not revoke existing enrolments.
 
+## TLS and amount verification
+
+Every request to BTCPay Server verifies the TLS certificate. If your server uses a private certificate authority or a self-signed certificate, save it in PEM format as `moodleorgca.crt` in the Moodle data directory. That file replaces the default CA bundle for the whole site, so include the public authorities as well. Without a trusted certificate, invoices cannot be created or verified.
+
+A settled invoice whose amount or currency differs from the Moodle payment is marked `Review` and does not grant access.
+
 ## Automated regression tests
 
 After initializing Moodle's PHPUnit environment, run from the Moodle root:

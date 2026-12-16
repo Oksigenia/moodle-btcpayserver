@@ -85,14 +85,18 @@ final class handler_test extends \advanced_testcase {
      */
     #[DataProvider('invoice_states')]
     public function test_settlement_requires_verified_invoice(array $invoice, bool $deliver): void {
+        global $DB;
         \curl::mock_response(json_encode($invoice));
         webhook\handler::process_webhook(['type' => 'InvoiceSettled', 'invoiceId' => 'test-invoice'], 'test-invoice');
         $this->assert_access($deliver);
+        $this->assertSame($deliver ? 'Settled' : 'Review',
+            $DB->get_field('paygw_btcpay_txn', 'btcpay_status', ['id' => $this->txn->id]));
     }
 
     /** Invoice API responses, including malformed and mismatched responses. */
     public static function invoice_states(): array {
-        $invoice = ['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None'];
+        $invoice = ['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None',
+            'amount' => '10', 'currency' => 'EUR'];
         return [
             'full payment' => [$invoice, true],
             'overpayment' => [array_replace($invoice, ['additionalStatus' => 'PaidOver']), true],
@@ -102,7 +106,13 @@ final class handler_test extends \advanced_testcase {
             'unconfirmed' => [array_replace($invoice, ['status' => 'Processing']), false],
             'expired' => [array_replace($invoice, ['status' => 'Expired']), false],
             'unknown additional status' => [array_replace($invoice, ['additionalStatus' => 'Other']), false],
-            'missing additional status' => [['id' => 'test-invoice', 'status' => 'Settled'], false],
+            'missing additional status' => [array_diff_key($invoice, ['additionalStatus' => true]), false],
+            'same amount with decimals' => [array_replace($invoice, ['amount' => '10.00']), true],
+            'lower amount' => [array_replace($invoice, ['amount' => '0.01']), false],
+            'lower amount overpaid' => [array_replace($invoice, ['amount' => '0.01', 'additionalStatus' => 'PaidOver']), false],
+            'other currency' => [array_replace($invoice, ['currency' => 'ARS']), false],
+            'missing amount' => [array_diff_key($invoice, ['amount' => true]), false],
+            'missing currency' => [array_diff_key($invoice, ['currency' => true]), false],
         ];
     }
 
@@ -115,7 +125,8 @@ final class handler_test extends \advanced_testcase {
         } catch (\moodle_exception $e) {
             $this->assert_access(false);
         }
-        \curl::mock_response(json_encode(['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None']));
+        \curl::mock_response(json_encode(['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None',
+            'amount' => '10', 'currency' => 'EUR']));
         webhook\handler::process_webhook(['type' => 'InvoiceSettled'], 'test-invoice');
         $this->assert_access(true);
     }
@@ -145,7 +156,8 @@ final class handler_test extends \advanced_testcase {
 
     /** A response belonging to another invoice must never grant access. */
     public function test_mismatched_invoice_is_rejected(): void {
-        \curl::mock_response(json_encode(['id' => 'other-invoice', 'status' => 'Settled', 'additionalStatus' => 'None']));
+        \curl::mock_response(json_encode(['id' => 'other-invoice', 'status' => 'Settled', 'additionalStatus' => 'None',
+            'amount' => '10', 'currency' => 'EUR']));
         try {
             webhook\handler::process_webhook(['type' => 'InvoiceSettled'], 'test-invoice');
             $this->fail('The fetched invoice must match the saved invoice ID.');
@@ -157,7 +169,8 @@ final class handler_test extends \advanced_testcase {
     /** Repeated valid delivery must keep one enrolment. */
     public function test_duplicate_settlement_is_idempotent(): void {
         global $DB;
-        \curl::mock_response(json_encode(['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None']));
+        \curl::mock_response(json_encode(['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None',
+            'amount' => '10', 'currency' => 'EUR']));
         webhook\handler::process_webhook(['type' => 'InvoiceSettled'], 'test-invoice');
         webhook\handler::process_webhook(['type' => 'InvoiceSettled'], 'test-invoice');
         $this->assert_access(true);
@@ -204,7 +217,8 @@ final class handler_test extends \advanced_testcase {
         $this->assertSame('Review', $DB->get_field('paygw_btcpay_txn', 'btcpay_status', ['id' => $this->txn->id]));
         $this->assert_access(false);
 
-        \curl::mock_response(json_encode(['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None']));
+        \curl::mock_response(json_encode(['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None',
+            'amount' => '10', 'currency' => 'EUR']));
         webhook\handler::process_webhook(['type' => 'InvoiceSettled'], 'test-invoice');
         $this->assertSame('Settled', $DB->get_field('paygw_btcpay_txn', 'btcpay_status', ['id' => $this->txn->id]));
         $this->assert_access(true);
@@ -251,7 +265,8 @@ final class handler_test extends \advanced_testcase {
     public function test_review_event_cannot_deliver_settled_invoice(string $type): void {
         global $DB;
         $DB->set_field('paygw_btcpay_txn', 'btcpay_status', 'Review', ['id' => $this->txn->id]);
-        \curl::mock_response(json_encode(['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None']));
+        \curl::mock_response(json_encode(['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None',
+            'amount' => '10', 'currency' => 'EUR']));
         webhook\handler::process_webhook(['type' => $type, 'status' => 'Settled'], 'test-invoice');
         $this->assertSame('Review', $DB->get_field('paygw_btcpay_txn', 'btcpay_status', ['id' => $this->txn->id]));
         $this->assert_access(false);

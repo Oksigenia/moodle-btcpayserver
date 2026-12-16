@@ -150,7 +150,12 @@ class client {
         global $CFG;
         require_once($CFG->libdir . '/filelib.php');
         $curl = new \curl();
-        $curl->setopt(['CURLOPT_TIMEOUT' => $this->timeout]);
+        // Moodle's curl class does not verify the certificate issuer by default.
+        $curl->setopt([
+            'CURLOPT_TIMEOUT' => $this->timeout,
+            'CURLOPT_SSL_VERIFYPEER' => true,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
+        ]);
         $headers = [
             'Authorization: token ' . $this->apikey,
             'Content-Type: application/json',
@@ -169,8 +174,7 @@ class client {
         $info = $curl->get_info();
         $errno = $curl->get_errno();
         if ($errno) {
-            $err = $curl->get_error();
-            throw new \moodle_exception($errorcode, 'paygw_btcpay', '', null, $err ?: 'CURL error');
+            throw new \moodle_exception($errorcode, 'paygw_btcpay', '', null, $curl->error ?: 'CURL error');
         }
 
         $code = (int) ($info['http_code'] ?? 0);
