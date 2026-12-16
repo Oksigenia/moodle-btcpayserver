@@ -29,13 +29,6 @@ require_login();
 $paymentid = required_param('paymentid', PARAM_INT);
 $close = optional_param('close', 0, PARAM_INT);
 
-// If the close parameter is provided, this is the secondary tab closing after payment.
-if ($close) {
-    echo html_writer::tag('script', 'window.close();');
-    echo get_string('payment_received', 'paygw_btcpay') . ' - You can close this tab.';
-    exit;
-}
-
 global $DB, $USER, $PAGE, $OUTPUT;
 
 $txn = $DB->get_record('paygw_btcpay_txn', ['paymentid' => $paymentid, 'userid' => $USER->id]);
@@ -60,6 +53,14 @@ if ((int) $txn->delivered === 1) {
     $message = get_string('payment_expired', 'paygw_btcpay');
 } else {
     $message = get_string('payment_pending', 'paygw_btcpay');
+}
+
+// If the close parameter is provided, this is the secondary tab closing after payment.
+if ($close) {
+    echo html_writer::tag('script', 'window.close();');
+    echo html_writer::tag('p', $message);
+    echo html_writer::tag('p', get_string('close_tab', 'paygw_btcpay'));
+    exit;
 }
 
 $successurl = \core_payment\helper::get_success_url($txn->component, $txn->paymentarea, $txn->itemid);

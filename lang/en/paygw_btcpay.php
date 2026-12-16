@@ -55,6 +55,7 @@ $string['error_invoice_creation_failed'] = 'Failed to create invoice. Please try
 $string['error_payment_not_found'] = 'Payment not found.';
 $string['error_signature_invalid'] = 'Invalid webhook signature.';
 
+$string['close_tab'] = 'You can close this tab.';
 $string['payment_received'] = 'Payment received! Access granted.';
 $string['payment_processing'] = 'Payment processing...';
 $string['payment_pending'] = 'Payment pending...';

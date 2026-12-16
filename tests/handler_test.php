@@ -300,6 +300,20 @@ final class handler_test extends \advanced_testcase {
         $this->assert_access(false);
     }
 
+    /** Every configured secret must be collected once, ignoring gateways without a secret and other gateways. */
+    public function test_webhook_secrets(): void {
+        global $DB;
+        $this->assertSame([], webhook\handler::get_webhook_secrets());
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_payment');
+        foreach ([['btcpay', 1, 'one'], ['btcpay', 0, 'two'], ['btcpay', 1, 'one'], ['paypal', 1, 'three']] as $gateway) {
+            \core_payment\helper::save_payment_gateway((object) [
+                'accountid' => $generator->create_payment_account()->get('id'), 'gateway' => $gateway[0], 'enabled' => $gateway[1],
+                'config' => json_encode(['btcpay_webhook_secret' => $gateway[2]]),
+            ]);
+        }
+        $this->assertEqualsCanonicalizing(['one', 'two'], webhook\handler::get_webhook_secrets());
+    }
+
     /** Check the actual course entitlement and delivery record. */
     private function assert_access(bool $expected): void {
         global $DB;

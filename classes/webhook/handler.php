@@ -126,6 +126,23 @@ class handler {
     }
 
     /**
+     * Get the webhook secrets of every BTCPay gateway, including disabled ones that may have open invoices.
+     *
+     * @return string[]
+     */
+    public static function get_webhook_secrets(): array {
+        global $DB;
+        $secrets = [];
+        foreach ($DB->get_fieldset_select('payment_gateways', 'config', 'gateway = ?', ['btcpay']) as $config) {
+            $secret = json_decode($config ?? '', true)['btcpay_webhook_secret'] ?? '';
+            if (is_string($secret) && $secret !== '') {
+                $secrets[] = $secret;
+            }
+        }
+        return array_values(array_unique($secrets));
+    }
+
+    /**
      * Check that the invoice was issued for the amount and currency of the Moodle payment.
      *
      * @param array $invoice Invoice API response
