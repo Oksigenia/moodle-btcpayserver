@@ -300,6 +300,33 @@ final class handler_test extends \advanced_testcase {
         $this->assert_access(false);
     }
 
+    /** A payment without an amount must never be delivered, even if the invoice matches it. */
+    public function test_zero_amount_does_not_enrol(): void {
+        global $DB;
+        $DB->set_field('paygw_btcpay_txn', 'amount', '0', ['id' => $this->txn->id]);
+        \curl::mock_response(json_encode(['id' => 'test-invoice', 'status' => 'Settled', 'additionalStatus' => 'None',
+            'amount' => '0', 'currency' => 'EUR']));
+        webhook\handler::process_webhook(['type' => 'InvoiceSettled'], 'test-invoice');
+        $this->assertSame('Review', $DB->get_field('paygw_btcpay_txn', 'btcpay_status', ['id' => $this->txn->id]));
+        $this->assert_access(false);
+    }
+
+    /** A payment whose amount is zero must not be created. */
+    public function test_zero_amount_is_not_created(): void {
+        global $DB;
+        $count = $DB->count_records('payments');
+        external\create_payment::execute('enrol_fee', 'fee', $this->txn->itemid);
+        $this->assertSame($count + 1, $DB->count_records('payments'));
+        $DB->set_field('enrol', 'cost', '0', ['id' => $this->txn->itemid]);
+        try {
+            external\create_payment::execute('enrol_fee', 'fee', $this->txn->itemid);
+            $this->fail('A zero amount must be rejected.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_invalid_amount', $e->errorcode);
+            $this->assertSame($count + 1, $DB->count_records('payments'));
+        }
+    }
+
     /** Every configured secret must be collected once, ignoring gateways without a secret and other gateways. */
     public function test_webhook_secrets(): void {
         global $DB;

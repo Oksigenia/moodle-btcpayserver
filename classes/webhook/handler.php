@@ -153,7 +153,7 @@ class handler {
         $amount = $invoice['amount'] ?? null;
         $currency = $invoice['currency'] ?? null;
         // BTCPay may format the same amount with different decimals, so compare the values, not the strings.
-        return is_numeric($amount) && is_string($currency) &&
+        return is_numeric($amount) && (float) $amount > 0 && is_string($currency) &&
             strcasecmp($currency, $txn->currency) === 0 &&
             abs((float) $amount - (float) $txn->amount) < 0.000000005;
     }

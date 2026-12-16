@@ -51,6 +51,8 @@ if ((int) $txn->delivered === 1) {
     $message = get_string('payment_processing', 'paygw_btcpay');
 } else if ($txn->btcpay_status === 'Expired') {
     $message = get_string('payment_expired', 'paygw_btcpay');
+} else if ($txn->btcpay_status === 'Invalid') {
+    $message = get_string('payment_invalid', 'paygw_btcpay');
 } else {
     $message = get_string('payment_pending', 'paygw_btcpay');
 }

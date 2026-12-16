@@ -122,18 +122,20 @@ Review historical delivered transactions against BTCPay invoices: the old local 
 
 ## Security update 1.0.2
 
-Every request to BTCPay Server verifies the TLS certificate. If your server uses a private certificate authority or a self-signed certificate, save it in PEM format as `moodleorgca.crt` in the Moodle data directory. That file replaces the default CA bundle for the whole site, so include the public authorities as well. Without a trusted certificate, invoices cannot be created or verified.
+Every request to BTCPay Server verifies the TLS certificate and redirects are not followed, so the base URL must be the final address of the server. If your server uses a private certificate authority or a self-signed certificate, save it in PEM format as `moodleorgca.crt` in the Moodle data directory. That file replaces the default CA bundle for the whole site, so include the public authorities as well. Without a trusted certificate, invoices cannot be created or verified.
 
 A settled invoice whose amount or currency differs from the Moodle payment is marked `Review` and does not grant access.
 
-Webhooks without a valid signature always receive HTTP 403. A webhook for a Moodle invoice must be signed with the secret of its own payment account. The return page shows the actual payment status.
+The response to a webhook without a valid signature does not reveal whether the invoice exists. A webhook for a Moodle invoice must be signed with the secret of the payment account currently assigned to the item. The return page shows the actual payment status. Payments whose amount is zero are rejected.
+
+Moodle 4.0 to 4.4 are no longer supported and do not receive this fix. If the network between Moodle and BTCPay Server was not trusted, replace the API key after updating.
 
 ## Automated regression tests
 
 After initializing Moodle's PHPUnit environment, run from the Moodle root:
 
 ```sh
-php vendor/bin/phpunit public/payment/gateway/btcpay/tests/handler_test.php
+php vendor/bin/phpunit --test-suffix _test.php public/payment/gateway/btcpay/tests
 php vendor/bin/phpunit --testsuite core_payment_testsuite,enrol_fee_testsuite
 ```
 

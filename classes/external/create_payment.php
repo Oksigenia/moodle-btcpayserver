@@ -71,6 +71,11 @@ class create_payment extends external_api {
         );
         $currency = $payable->get_currency();
 
+        // Moodle's rounding returns zero when it cannot parse the currency format of the user's language.
+        if ($amount <= 0) {
+            throw new \moodle_exception('error_invalid_amount', 'paygw_btcpay');
+        }
+
         $paymentid = \core_payment\helper::save_payment(
             $accountid,
             $component,

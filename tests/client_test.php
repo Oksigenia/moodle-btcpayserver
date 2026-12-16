@@ -32,12 +32,19 @@ final class client_test extends \advanced_testcase {
     /** @var string Directory with the certificate and the request log */
     private $dir;
 
+    /** @var string|null CA bundle that existed before the test */
+    private $previousca = null;
+
     /** @var string Base URL of the server */
     private $baseurl;
 
     protected function setUp(): void {
+        global $CFG;
         parent::setUp();
         $this->resetAfterTest();
+        $ca = $CFG->dataroot . '/moodleorgca.crt';
+        $this->previousca = is_readable($ca) ? file_get_contents($ca) : null;
+        @unlink($ca);
         // Moodle blocks requests to the local host by default.
         set_config('curlsecurityblockedhosts', '');
         set_config('curlsecurityallowedport', '');
@@ -53,6 +60,9 @@ final class client_test extends \advanced_testcase {
             $this->server = null;
         }
         @unlink($CFG->dataroot . '/moodleorgca.crt');
+        if ($this->previousca !== null) {
+            file_put_contents($CFG->dataroot . '/moodleorgca.crt', $this->previousca);
+        }
         parent::tearDown();
     }
 
@@ -92,7 +102,22 @@ final class client_test extends \advanced_testcase {
             $client->get_invoice('test-invoice');
             $this->fail('A certificate for another host must be rejected.');
         } catch (\moodle_exception $e) {
+            $this->assertMatchesRegularExpression('/certificate|subject name/i', $e->debuginfo);
             $this->assertSame('', $this->received());
+        }
+    }
+
+    /** A redirect must fail without sending the API key to the new address. */
+    public function test_redirect_is_not_followed(): void {
+        global $CFG;
+        copy($this->dir . '/cert.pem', $CFG->dataroot . '/moodleorgca.crt');
+        $client = new client($this->baseurl, 'secret-key', 'redirect');
+        try {
+            $client->get_invoice('test-invoice');
+            $this->fail('A redirect must not be followed.');
+        } catch (\moodle_exception $e) {
+            $this->assertStringContainsString('/stores/redirect/', $this->received());
+            $this->assertStringNotContainsString('/final', $this->received());
         }
     }
 
@@ -127,8 +152,9 @@ final class client_test extends \advanced_testcase {
 $context = stream_context_create(['ssl' => ['local_cert' => __DIR__ . '/server.pem']]);
 $server = stream_socket_server('tcp://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
 echo stream_socket_get_name($server, false), "\n";
-while (true) {
-    $client = @stream_socket_accept($server, 60);
+$end = time() + 120;
+while (time() < $end) {
+    $client = @stream_socket_accept($server, 10);
     if (!$client) {
         continue;
     }
@@ -141,7 +167,8 @@ while (true) {
         if ($request !== '') {
             file_put_contents(__DIR__ . '/requests.log', $request, FILE_APPEND);
             $body = '{"id":"test-invoice","checkoutLink":"https://localhost/i/test-invoice"}';
-            fwrite($client, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " . strlen($body) .
+            $redirect = strpos($request, '/stores/redirect/') !== false;
+            fwrite($client, ($redirect ? "HTTP/1.1 302 Found\r\nLocation: /final" : 'HTTP/1.1 200 OK') . "\r\nContent-Type: application/json\r\nContent-Length: " . strlen($body) .
                 "\r\nConnection: close\r\n\r\n" . $body);
         }
     }

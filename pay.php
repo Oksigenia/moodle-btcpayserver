@@ -42,6 +42,15 @@ if (!$payment || (int) $payment->userid !== (int) $USER->id) {
     throw new \moodle_exception('error_payment_not_found', 'paygw_btcpay');
 }
 
+if ((float) $payment->amount <= 0) {
+    throw new \moodle_exception('error_invalid_amount', 'paygw_btcpay');
+}
+
+// Use the stored payment, not the request, to choose the account.
+$component = $payment->component;
+$paymentarea = $payment->paymentarea;
+$itemid = (int) $payment->itemid;
+
 $config = \core_payment\helper::get_gateway_configuration($component, $paymentarea, $itemid, 'btcpay');
 if (empty($config['btcpay_base_url']) || empty($config['btcpay_api_key']) || empty($config['btcpay_store_id'])) {
     throw new \moodle_exception('error_invalid_config', 'paygw_btcpay');

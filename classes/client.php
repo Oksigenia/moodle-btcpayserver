@@ -155,6 +155,8 @@ class client {
             'CURLOPT_TIMEOUT' => $this->timeout,
             'CURLOPT_SSL_VERIFYPEER' => true,
             'CURLOPT_SSL_VERIFYHOST' => 2,
+            // A redirect could send the API key over plain HTTP.
+            'CURLOPT_FOLLOWLOCATION' => false,
         ]);
         $headers = [
             'Authorization: token ' . $this->apikey,
