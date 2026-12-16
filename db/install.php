@@ -18,7 +18,8 @@
  * BTCPay Server payment gateway installer.
  *
  * @package    paygw_btcpay
- * @copyright  2025 The Open University
+ * @copyright  2026 Libreria de Satoshi
+ * @copyright  based on work by 2020 Marina Glancy
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

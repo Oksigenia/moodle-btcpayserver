@@ -92,7 +92,13 @@ This plugin integrates [BTCPay Server](https://btcpayserver.org/) with Moodle's 
 
 ## License
 
-GPL v3 or later.
+Copyright (C) 2026 Librería de Satoshi and contributors.
+
+This plugin is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
+
+Contributions are accepted under the same license. `db/install.php` is based on Moodle's PayPal gateway installer, copyright 2020 Marina Glancy.
+
+The BTCPay Server name and logo belong to the BTCPay Server project and are used only to identify the payment service.
 
 ## Repository layout
 
