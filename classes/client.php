@@ -180,16 +180,24 @@ class client {
         }
 
         $code = (int) ($info['http_code'] ?? 0);
-        $decoded = json_decode($response, true);
-        if (json_last_error() !== JSON_ERROR_NONE) {
+        if ($code >= 300 && $code < 400) {
             throw new \moodle_exception($errorcode, 'paygw_btcpay', '', null,
-                'Invalid JSON response');
+                'HTTP ' . $code . ': redirects are not followed; set the BTCPay base URL to its final address');
         }
 
+        $decoded = json_decode((string) $response, true);
+        $validjson = json_last_error() === JSON_ERROR_NONE;
         if ($code < 200 || $code >= 300) {
-            $message = is_array($decoded) && isset($decoded['message']) ? $decoded['message'] : $response;
+            $message = $validjson && is_array($decoded) && isset($decoded['message'])
+                ? $decoded['message']
+                : \core_text::substr(trim(strip_tags((string) $response)), 0, 200);
             throw new \moodle_exception($errorcode, 'paygw_btcpay', '', null,
                 'HTTP ' . $code . ': ' . (is_string($message) ? $message : json_encode($message)));
+        }
+
+        if (!$validjson) {
+            throw new \moodle_exception($errorcode, 'paygw_btcpay', '', null,
+                'Invalid JSON response');
         }
 
         return is_array($decoded) ? $decoded : [];

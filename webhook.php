@@ -78,8 +78,8 @@ if ($txn) {
     }
 }
 
-// A known invoice must be signed with the secret of its own account. Otherwise accept any configured secret,
-// and answer unsigned requests the same way so that they cannot find out which invoices exist.
+// A known invoice must be signed with the secret of its own account. Otherwise accept any configured secret.
+// Every request without a valid signature gets the same 403, whether or not the invoice exists.
 $secrets = $config !== null
     ? [$config['btcpay_webhook_secret'] ?? '']
     : \paygw_btcpay\webhook\handler::get_webhook_secrets();

@@ -118,6 +118,7 @@ final class client_test extends \advanced_testcase {
         } catch (\moodle_exception $e) {
             $this->assertStringContainsString('/stores/redirect/', $this->received());
             $this->assertStringNotContainsString('/final', $this->received());
+            $this->assertStringContainsString('redirects are not followed', (string) $e->debuginfo);
         }
     }
 

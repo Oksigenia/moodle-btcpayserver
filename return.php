@@ -32,6 +32,14 @@ $close = optional_param('close', 0, PARAM_INT);
 global $DB, $USER, $PAGE, $OUTPUT;
 
 $txn = $DB->get_record('paygw_btcpay_txn', ['paymentid' => $paymentid, 'userid' => $USER->id]);
+
+// The secondary tab may belong to another session; let it close without revealing anything.
+if (!$txn && $close) {
+    echo html_writer::tag('script', 'window.close();');
+    echo html_writer::tag('p', get_string('close_tab', 'paygw_btcpay'));
+    exit;
+}
+
 if (!$txn) {
     throw new \moodle_exception('error_payment_not_found', 'paygw_btcpay');
 }
