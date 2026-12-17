@@ -122,7 +122,7 @@ Review historical delivered transactions against BTCPay invoices: the old local 
 
 ## Security update 1.0.2
 
-Every request to BTCPay Server verifies the TLS certificate and redirects are not followed, so the base URL must be the final address of the server. If your server uses a private certificate authority or a self-signed certificate, save it in PEM format as `moodleorgca.crt` in the Moodle data directory. That file replaces the default CA bundle for the whole site, so include the public authorities as well. Without a trusted certificate, invoices cannot be created or verified.
+Every request to BTCPay Server verifies the TLS certificate and redirects are not followed, so the base URL must be the final address of the server. If your server uses a private certificate authority or a self-signed certificate, add it to the operating system's certificate store (for example with `update-ca-certificates` on Debian or Ubuntu) and restart PHP. Alternatively, save a PEM bundle as `moodleorgca.crt` in the Moodle data directory. That file replaces the CA list for the whole site, so it must include the public authorities too. Without a trusted certificate, invoices cannot be created or verified.
 
 A settled invoice whose amount or currency differs from the Moodle payment is marked `Review` and does not grant access.
 
