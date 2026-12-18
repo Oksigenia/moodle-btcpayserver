@@ -63,30 +63,44 @@ if (!is_string($invoiceid) || $invoiceid === '' || strlen($invoiceid) > 255) {
 
 global $DB;
 
-$txn = $DB->get_record('paygw_btcpay_txn', ['btcpay_invoice_id' => $invoiceid]);
+$txn = $DB->get_record('paygw_btcpay_txn', ['btcpay_invoice_id' => $invoiceid]) ?: null;
+$config = null;
+if ($txn) {
+    try {
+        $config = \core_payment\helper::get_gateway_configuration(
+            $txn->component,
+            $txn->paymentarea,
+            $txn->itemid,
+            'btcpay'
+        );
+    } catch (\Throwable $e) {
+        error_log('paygw_btcpay: gateway configuration unavailable; webhook retry required.');
+    }
+}
+
+// A known invoice must be signed with the secret of its own account. Otherwise accept any configured secret.
+// Every request without a valid signature gets the same 403, whether or not the invoice exists.
+$secrets = $config !== null
+    ? [$config['btcpay_webhook_secret'] ?? '']
+    : \paygw_btcpay\webhook\handler::get_webhook_secrets();
+$authentic = false;
+foreach ($secrets as $secret) {
+    $authentic = $authentic || \paygw_btcpay\client::verify_webhook_signature($rawbody, $signatureheader, (string) $secret);
+}
+if (!$authentic) {
+    http_response_code(403);
+    exit;
+}
+
+// The store may also issue invoices that do not belong to Moodle.
 if (!$txn) {
     http_response_code(200);
     echo json_encode(['status' => 'ok']);
     exit;
 }
-
-try {
-    $config = \core_payment\helper::get_gateway_configuration(
-        $txn->component,
-        $txn->paymentarea,
-        $txn->itemid,
-        'btcpay'
-    );
-} catch (\Throwable $e) {
-    error_log('paygw_btcpay: gateway configuration unavailable; webhook retry required.');
+if ($config === null) {
     http_response_code(503);
     echo json_encode(['status' => 'retry']);
-    exit;
-}
-
-$webhooksecret = $config['btcpay_webhook_secret'] ?? '';
-if ($webhooksecret === '' || !\paygw_btcpay\client::verify_webhook_signature($rawbody, $signatureheader, $webhooksecret)) {
-    http_response_code(403);
     exit;
 }
 

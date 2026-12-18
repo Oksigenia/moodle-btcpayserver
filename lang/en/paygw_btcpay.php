@@ -52,13 +52,16 @@ $string['fulfill_status_processing'] = 'Processing';
 
 $string['error_invalid_config'] = 'Invalid gateway configuration.';
 $string['error_invoice_creation_failed'] = 'Failed to create invoice. Please try again.';
+$string['error_invalid_amount'] = 'The payment amount could not be calculated. Try another language or contact support.';
 $string['error_payment_not_found'] = 'Payment not found.';
 $string['error_signature_invalid'] = 'Invalid webhook signature.';
 
+$string['close_tab'] = 'You can close this tab.';
 $string['payment_received'] = 'Payment received! Access granted.';
 $string['payment_processing'] = 'Payment processing...';
 $string['payment_pending'] = 'Payment pending...';
 $string['payment_expired'] = 'Payment expired. Please try again.';
+$string['payment_invalid'] = 'The payment is not valid. Please contact support.';
 $string['payment_received_processing'] = 'Payment received, processing...';
 $string['payment_webhook_processing'] = 'Your payment has been received. Enrollment will be processed automatically via webhook. If you are not enrolled within a few minutes, please contact support.';
 

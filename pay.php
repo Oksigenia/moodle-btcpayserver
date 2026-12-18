@@ -38,9 +38,18 @@ $paymentid = required_param('paymentid', PARAM_INT);
 global $DB, $USER;
 
 $payment = $DB->get_record('payments', ['id' => $paymentid]);
-if (!$payment || (int) $payment->userid !== (int) $USER->id) {
+if (!$payment || (int) $payment->userid !== (int) $USER->id || $payment->gateway !== 'btcpay') {
     throw new \moodle_exception('error_payment_not_found', 'paygw_btcpay');
 }
+
+if ((float) $payment->amount <= 0) {
+    throw new \moodle_exception('error_invalid_amount', 'paygw_btcpay');
+}
+
+// Use the stored payment, not the request, to choose the item. Its account is the one currently assigned to it.
+$component = $payment->component;
+$paymentarea = $payment->paymentarea;
+$itemid = (int) $payment->itemid;
 
 $config = \core_payment\helper::get_gateway_configuration($component, $paymentarea, $itemid, 'btcpay');
 if (empty($config['btcpay_base_url']) || empty($config['btcpay_api_key']) || empty($config['btcpay_store_id'])) {

@@ -60,6 +60,8 @@ Use your production Moodle URL:
   - ✅ **Invoice settled** (CRITICAL - this triggers enrollment)
   - ✅ **Invoice invalid**
   - ✅ **Invoice expired**
+  - ✅ **Invoice payment settled**, **Invoice processing**, **Invoice paid after expiration** and **Invoice expired paid partial** (needed to detect partial and late payments)
+  - Enable **automatic redelivery**, so that failed deliveries are retried
 5. **Save the Webhook**
   - Click **"Save"** or **"Create webhook"**
 
@@ -75,10 +77,8 @@ Use your production Moodle URL:
 3. **Enter Webhook Secret**
   - **Webhook Secret**: Paste the secret you copied from BTCPay Server (Step 2, #3)
   - This must match exactly - any difference will cause webhook verification to fail
-4. **Set Fulfill Order Status**
-  - **Fulfill Order Status**: Select **"Settled"** (default)
-    - This means enrollment happens when BTCPay sends a "Settled" event
-    - Alternative: "Processing" if you want enrollment earlier (less secure)
+4. **Fulfill Order Status**
+  - Always **Settled**: enrollment happens when BTCPay reports the invoice as settled and the API confirms it
 5. **Other Settings**
   - **BTCPay Server Base URL**: Your BTCPay Server URL (e.g., `https://btcpay.example.com`)
   - **Store ID**: Your BTCPay store ID
@@ -104,13 +104,13 @@ You can test if BTCPay can reach your webhook URL:
 curl -X POST https://yourmoodle.com/payment/gateway/btcpay/webhook.php \
   -H "Content-Type: application/json" \
   -H "BTCPay-Sig: sha256=test" \
-  -d '{"test": "data"}'
+  -d '{"type": "InvoiceSettled", "invoiceId": "test"}'
 ```
 
 Expected response:
 
 - `403 Forbidden` (because signature is invalid, but webhook is reachable)
-- `400 Bad Request` (if JSON is invalid, but webhook is reachable)
+- `400 Bad Request` (if the JSON or the invoice ID is missing or invalid, but webhook is reachable)
 - If you get connection errors, the webhook is not reachable
 
 ## Step 5: Test the Complete Flow

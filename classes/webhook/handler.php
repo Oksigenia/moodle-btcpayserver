@@ -90,7 +90,8 @@ class handler {
             $invoice = $client->get_invoice($invoiceid);
             $additionalstatus = $invoice['additionalStatus'] ?? null;
             $fullysettled = ($invoice['status'] ?? null) === 'Settled' &&
-                in_array($additionalstatus, ['None', 'PaidOver'], true);
+                in_array($additionalstatus, ['None', 'PaidOver'], true) &&
+                self::matches_transaction($invoice, $txn);
             if (in_array($additionalstatus, ['PaidPartial', 'PaidLate'], true) ||
                     ($type === 'InvoiceSettled' && !$fullysettled)) {
                 $txn->btcpay_status = 'Review';
@@ -122,5 +123,38 @@ class handler {
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Get the webhook secrets of every BTCPay gateway, including disabled ones that may have open invoices.
+     *
+     * @return string[]
+     */
+    public static function get_webhook_secrets(): array {
+        global $DB;
+        $secrets = [];
+        foreach ($DB->get_fieldset_select('payment_gateways', 'config', 'gateway = ?', ['btcpay']) as $config) {
+            $secret = json_decode($config ?? '', true)['btcpay_webhook_secret'] ?? '';
+            if (is_string($secret) && $secret !== '') {
+                $secrets[] = $secret;
+            }
+        }
+        return array_values(array_unique($secrets));
+    }
+
+    /**
+     * Check that the invoice was issued for the amount and currency of the Moodle payment.
+     *
+     * @param array $invoice Invoice API response
+     * @param \stdClass $txn Stored transaction
+     * @return bool
+     */
+    private static function matches_transaction(array $invoice, \stdClass $txn): bool {
+        $amount = $invoice['amount'] ?? null;
+        $currency = $invoice['currency'] ?? null;
+        // BTCPay may format the same amount with different decimals, so compare the values, not the strings.
+        return is_numeric($amount) && (float) $amount > 0 && is_string($currency) &&
+            strcasecmp($currency, $txn->currency) === 0 &&
+            abs((float) $amount - (float) $txn->amount) < 0.000000005;
     }
 }
